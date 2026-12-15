@@ -28,7 +28,9 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @SpringBootApplication
 @JeapMessageConsumerContract(JmeCreateDeclarationCommand.TypeRef.class)
 @JeapMessageConsumerContract(JmeCreateDeclarationV2Command.TypeRef.class)
-@JeapMessageProducerContract(JmeDeclarationCreatedEvent.TypeRef.class)
+// The declaration created event is encrypted with jeap-crypto: the transactional outbox signs and encrypts it when it is put into the
+// outbox, so it is never stored in plain text in the outbox table. Consumers need the key configuration to decrypt it.
+@JeapMessageProducerContract(value = JmeDeclarationCreatedEvent.TypeRef.class, encryptionKeyId = "declarationMessaging")
 public class Application {
     static void main(String[] args) {
         SpringApplication.run(Application.class, args).getEnvironment();

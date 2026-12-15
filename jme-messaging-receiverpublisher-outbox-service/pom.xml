@@ -26,6 +26,15 @@
         </dependency>
         <dependency>
             <groupId>ch.admin.bit.jeap</groupId>
+            <artifactId>jeap-crypto-vault-starter</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Configures the connection to the Vault of the platform (Kubernetes authentication on RHOS) for jeap-crypto -->
+            <groupId>ch.admin.bit.jeap</groupId>
+            <artifactId>jeap-spring-boot-vault-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>ch.admin.bit.jeap</groupId>
             <artifactId>jeap-messaging-outbox</artifactId>
         </dependency>
         <dependency>

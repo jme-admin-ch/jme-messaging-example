@@ -1,4 +1,9 @@
 jeap:
+  vault:
+    url: http://vault:8200
+    app-role:
+      role-id: 9999-8888-7777
+      secret-id: 1234-5678-9012-3456
   messaging:
     kafka:
       bootstrapServers: "broker:29092"
@@ -7,5 +12,8 @@ jeap:
       set-compatibility-mode-none: true
 
 spring:
+  cloud:
+    vault:
+      enabled: true
   datasource:
     url: "jdbc:postgresql://jme-receiverpublisher-outbox-local:5432/jme-receiverpublisher-outbox-db-local"

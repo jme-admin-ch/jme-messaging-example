@@ -2,6 +2,11 @@ declaration:
   touch:
     schedule: "0 * * * * *"
 jeap:
+  vault:
+    url: http://localhost:8200
+    app-role:
+      role-id: 9999-8888-7777
+      secret-id: 1234-5678-9012-3456
   messaging:
     kafka:
       bootstrapServers: "http://localhost:9092"
@@ -31,6 +36,9 @@ jeap:
           jwk-set-uri: "http://localhost:8073/jme-messaging-auth-scs/.well-known/jwks.json"
 
 spring:
+  cloud:
+    vault:
+      enabled: true
   datasource:
     url: "jdbc:postgresql://localhost:5533/jme-receiverpublisher-outbox-db-local"
     username: "receiverpublisher-outbox"

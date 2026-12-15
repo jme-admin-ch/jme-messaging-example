@@ -24,6 +24,25 @@ To test the error-handling in error-handler, the following services can be used:
 Additionally, the module *jme-messaging-common-lib* is a library implementing the events and commands. It is used
 by the sender, receiverpublisher, receiverpublisher-outbox and subscriber services.
 
+## Encrypted events with the transactional outbox
+
+The `JmeDeclarationCreatedEvent` that *jme-messaging-receiverpublisher-outbox-service* publishes is an encrypted message
+type: its producer contract (`@JeapMessageProducerContract` in `Application`) declares the `encryptionKeyId`
+`declarationMessaging`. This is what you need to do the same in your service:
+
+* Add the migration for the table `deferred_message_header` to the service that uses the transactional outbox (see
+  `V1_0_9__create-deferred-message-header.sql`). The outbox signs and encrypts the message when it is put into the outbox,
+  so it is never stored unencrypted, and stores the signature and encryption headers in this table. The table is required by
+  the outbox in every service, with or without encrypted message types.
+* Configure the key of the `encryptionKeyId` in the jeap-crypto configuration (see `messaging-crypto-vault-config.yml` in
+  *jme-messaging-common-lib*) and add the jeap-crypto starter (here `jeap-crypto-vault-starter`).
+* The consumers (here *jme-messaging-subscriber-service*) need the same key configuration to decrypt the event. Configure and
+  test them before the producer starts to encrypt.
+
+The docker compose starts a Vault with the transit engine and the key for the local runs and the integration tests.
+See the [documentation of the outbox](https://github.com/jeap-admin-ch/jeap-messaging-outbox/blob/master/docs/encryption-and-signing.md)
+for the details, including the rollout and the certificate rotation.
+
 This example project shows how to use the [jeap-messaging](https://github.com/jeap-admin-ch/jeap-messaging) library.
 
 This repository is platform-agnostic: it contains the example services and their shared library, and publishes

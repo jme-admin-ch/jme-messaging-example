@@ -1,0 +1,11 @@
+# jeap-crypto configuration of the key that encrypts the declaration created event.
+# Used by the services that publish (outbox service) or consume (subscriber service) the encrypted event.
+jeap:
+  crypto:
+    vault:
+      default-secret-engine-path: "transit/${jeap.vault.system-name}"
+      keys:
+        declarationMessaging:
+          key-name: "jme-messaging-example-declaration-key"
+    awskms:
+      enabled: false

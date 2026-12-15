@@ -23,6 +23,9 @@ services:
   broker:
     ports: !reset [ ]
 
+  vault:
+    ports: !reset [ ]
+
 networks:
   default:
     external: true

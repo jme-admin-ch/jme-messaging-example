@@ -8,6 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +23,10 @@ import static org.awaitility.Awaitility.await;
  * Covers the transactional outbox example: jme-messaging-receiverpublisher-outbox-service publishes the
  * same event as jme-messaging-receiverpublisher-service, but via the outbox, and skips re-publishing a
  * message it has already handled for a given idempotence id (see CommandListener.receive(Message)).
+ * <p>
+ * The declaration created event is an encrypted message type (see the producer contract in the Application class): the outbox
+ * encrypts it when it is put into the outbox and the subscriber decrypts it, so these tests cover the encryption with
+ * jeap-crypto (Vault transit engine) end to end.
  */
 @Slf4j
 class OutboxAndIdempotenceIT extends BootServiceSpringIntegrationTestBase {
@@ -57,6 +63,31 @@ class OutboxAndIdempotenceIT extends BootServiceSpringIntegrationTestBase {
         await().untilAsserted(() -> assertThat(eventsWithTraceId(traceId)).hasSize(2));
         List<Map<String, Object>> events = eventsWithTraceId(traceId);
         assertThat(events).allSatisfy(event -> assertThat(event.get("text")).isEqualTo(text));
+    }
+
+    @Test
+    void encryptedEventIsNeverStoredInPlainTextInTheOutbox() {
+        String idempotenceId = UUID.randomUUID().toString();
+        String text = "outbox-encryption-it-" + idempotenceId;
+
+        String traceId = sendCommand(text, idempotenceId).getString("traceId");
+
+        // The outbox also holds other messages of the same trace, e.g. the audit record command, which is not encrypted
+        String eventTypeName = JmeDeclarationCreatedEvent.getClassSchema().getName();
+        await().untilAsserted(() -> assertThat(findOutboxMessage(traceId, eventTypeName)).isPresent());
+        byte[] storedMessage = Base64.getDecoder().decode((String) findOutboxMessage(traceId, eventTypeName).orElseThrow().get("message"));
+        assertThat(new String(storedMessage, StandardCharsets.ISO_8859_1))
+                .as("the outbox stores the encrypted message, not the plain text of the event")
+                .doesNotContain(text);
+        // The subscriber can only read the event of the outbox service if the record is marked as encrypted and the signature and
+        // encryption headers stored with the message are sent. The plain receiverpublisher-service publishes an event with the same
+        // text (unencrypted), so the event of the outbox service is selected by its publishing service.
+        await().untilAsserted(() -> assertThat(eventsWithTraceId(traceId))
+                .as("events of trace %s", traceId)
+                .anySatisfy(event -> {
+                    assertThat(event.get("publishingService")).isEqualTo("jme-messaging-receiverpublisher-outbox-service");
+                    assertThat(event.get("text")).isEqualTo(text);
+                }));
     }
 
     @Test
@@ -108,8 +139,12 @@ class OutboxAndIdempotenceIT extends BootServiceSpringIntegrationTestBase {
         return "pending";
     }
 
-    @SuppressWarnings("unchecked")
     private Optional<Map<String, Object>> findOutboxMessage(String traceId) {
+        return findOutboxMessage(traceId, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Optional<Map<String, Object>> findOutboxMessage(String traceId, String messageTypeName) {
         List<Map<String, Object>> outboxMessages = given()
                 .baseUri(RECEIVERPUBLISHER_OUTBOX_BASE_URL)
                 .when()
@@ -117,7 +152,8 @@ class OutboxAndIdempotenceIT extends BootServiceSpringIntegrationTestBase {
                 .jsonPath().getList("$");
         return outboxMessages.stream().filter(m -> {
             Map<String, Object> traceContext = (Map<String, Object>) m.get("traceContext");
-            return traceContext != null && traceId.equals(traceContext.get("traceIdString"));
+            return traceContext != null && traceId.equals(traceContext.get("traceIdString"))
+                    && (messageTypeName == null || messageTypeName.equals(m.get("messageTypeName")));
         }).findFirst();
     }
 

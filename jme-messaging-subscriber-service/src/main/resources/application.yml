@@ -1,10 +1,14 @@
 spring:
+  config:
+    import: "classpath:messaging-crypto-vault-config.yml"
   application:
     name: jme-messaging-subscriber-service
 server:
   servlet:
     context-path: /jme-messaging-subscriber-service
 jeap:
+  vault:
+    system-name: jme
   messaging:
     kafka:
       errorTopicName: jme-messageprocessing-failed

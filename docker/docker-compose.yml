@@ -70,3 +70,37 @@ services:
       - POSTGRES_USER=sequential-inbox
       - POSTGRES_PASSWORD=secret
       - POSTGRES_DB=jme-sequential-inbox-db-local
+
+  # HashiCorp Vault with the transit engine and the key that encrypts the declaration created event (jeap-crypto)
+  vault:
+    image: hashicorp/vault:2.2.2
+    ports:
+      - "8200:8200"
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: secret
+      VAULT_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
+    cap_add:
+      - IPC_LOCK
+    healthcheck:
+      test: [ "CMD", "vault", "status", "-address=http://127.0.0.1:8200" ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  vault_init:
+    image: hashicorp/vault:2.2.2
+    depends_on:
+      vault:
+        condition: service_healthy
+    environment:
+      VAULT_ADDR: "http://vault:8200"
+      VAULT_TOKEN: "secret"
+      # Bypass the corporate proxy injected by the CI docker daemon, otherwise the
+      # vault CLI cannot reach http://vault:8200
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: vault
+    volumes:
+      - ./vault-config.sh:/vault-config.sh
+      - ./jme-messaging-example-vault-pol.hcl:/jme-messaging-example-vault-pol.hcl
+    command: '/bin/sh /vault-config.sh'

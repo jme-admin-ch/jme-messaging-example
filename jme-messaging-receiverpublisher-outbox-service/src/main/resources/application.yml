@@ -2,6 +2,8 @@ declaration:
   touch:
     schedule: "0 0 * * * *"
 spring:
+  config:
+    import: "classpath:messaging-crypto-vault-config.yml"
   application:
     name: jme-messaging-receiverpublisher-outbox-service
   flyway:
@@ -21,6 +23,8 @@ server:
   servlet:
     context-path: /jme-messaging-receiverpublisher-outbox-service
 jeap:
+  vault:
+    system-name: jme
   security:
     oauth2:
       resourceserver:
