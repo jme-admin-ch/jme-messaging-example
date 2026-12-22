@@ -73,7 +73,7 @@ services:
 
   # HashiCorp Vault with the transit engine and the key that encrypts the declaration created event (jeap-crypto)
   vault:
-    image: hashicorp/vault:2.2.2
+    image: hashicorp/vault:2.2.3
     ports:
       - "8200:8200"
     environment:
@@ -88,7 +88,7 @@ services:
       retries: 30
 
   vault_init:
-    image: hashicorp/vault:2.2.2
+    image: hashicorp/vault:2.2.3
     depends_on:
       vault:
         condition: service_healthy
